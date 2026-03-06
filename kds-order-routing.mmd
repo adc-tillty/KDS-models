@@ -1,0 +1,40 @@
+---
+title: KDS Order Routing & Filtering
+---
+flowchart TD
+    A[New order arrives in Firestore] --> B{state == new OR started?}
+    B -- No --> Z[Not shown on any KDS]
+    B -- Yes --> C{config.orderTypes filter set?}
+
+    C -- Yes --> D{order.type in config.orderTypes?}
+    C -- "No (show all)" --> E{config.sources filter set?}
+
+    D -- No --> Z
+    D -- Yes --> E
+
+    E -- Yes --> F{order.source in config.sources?}
+    E -- "No (show all)" --> G{Station routing}
+
+    F -- No --> Z
+    F -- Yes --> G
+
+    G --> H{order.stationId set?}
+
+    H -- "No (null)" --> I[Show on ALL KDS devices]
+    H -- Yes --> J{device.stationId matches order.stationId?}
+
+    J -- Yes --> K[Show on this KDS device]
+    J -- No --> L[Not shown on this device]
+    J -- "device.stationId is null" --> M["Show on device\n(unfiltered device sees all)"]
+
+    style Z fill:#f66,color:#fff
+    style K fill:#6c6,color:#fff
+    style I fill:#6c6,color:#fff
+    style M fill:#fc6,color:#000
+    style G stroke-dasharray: 5 5
+    style H stroke-dasharray: 5 5
+    style J stroke-dasharray: 5 5
+    style L fill:#f66,color:#fff
+
+    note["Dashed borders = future station routing\n(stationId fields are reserved but not yet implemented)"]
+    style note fill:#fff,stroke:#999,color:#666

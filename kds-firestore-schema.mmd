@@ -1,0 +1,89 @@
+---
+title: KDS Firestore Schema
+---
+erDiagram
+    RESTAURANT ||--o{ ORDER : contains
+    RESTAURANT ||--o{ STOCK : contains
+    RESTAURANT ||--o{ KDS_DEVICE : contains
+    RESTAURANT ||--|| CONFIG : has
+
+    ORDER ||--o{ COURSE : "has (coursed)"
+    ORDER ||--o{ ITEM : "has (non-coursed)"
+    ORDER ||--|| STRUCK_ITEMS : tracks
+
+    COURSE ||--|{ ITEM : contains
+    ITEM ||--o{ MODIFIER : has
+
+    RESTAURANT {
+        string name
+        Timestamp createdAt
+    }
+
+    ORDER {
+        int orderNumber
+        string shortId
+        OrderType type
+        OrderSource source
+        OrderState state
+        string table
+        string server
+        string customer
+        string note
+        Timestamp readyBy
+        string stationId
+        map struckItems
+        Timestamp createdAt
+        Timestamp startedAt
+        Timestamp completedAt
+        Timestamp recalledAt
+    }
+
+    COURSE {
+        string name
+        CourseState state
+    }
+
+    ITEM {
+        string name
+        int quantity
+        string note
+    }
+
+    MODIFIER {
+        ModifierType type
+        string text
+        int quantity
+    }
+
+    STRUCK_ITEMS {
+        string key "c0-1 or 2"
+        bool value "always true"
+    }
+
+    STOCK {
+        string name
+        string category
+        int quantity
+        bool soldOut
+        list tags
+        Timestamp updatedAt
+        string updatedBy
+    }
+
+    KDS_DEVICE {
+        string name
+        int gridCols
+        int gridRows
+        int timeslotCount
+        int timeslotMinutes
+        string stationId
+        Timestamp updatedAt
+    }
+
+    CONFIG {
+        map timerThresholds
+        list orderTypes
+        list sources
+        int ttlDays
+        Timestamp updatedAt
+    }

@@ -1,0 +1,135 @@
+---
+title: "order_queue Feature — MVVM Architecture Map"
+---
+
+flowchart TB
+    %% ───────────────────────────────────────────────
+    %% UI LAYER
+    %% ───────────────────────────────────────────────
+    subgraph UI["UI Layer"]
+        direction TB
+
+        subgraph Views["Views & Widgets"]
+            OQV["OrderQueueView\n(ConsumerWidget)"]
+            TC["TicketCard"]
+            RP["RecallPanel"]
+            GSP["GridSettingsPanel"]
+            FOM["FullOrderModal"]
+        end
+
+        subgraph ViewModel["ViewModel"]
+            OQS["OrderQueueState\n· orders, completedOrders\n· currentPage, gridCols, gridRows\n· showRecallPanel, showSettings\n· pagedOrders (computed)"]
+            OQVM["OrderQueueViewModel\n(Notifier)"]
+        end
+
+        OQV -- "ref.watch()" --> OQVM
+        OQVM -. "emits" .-> OQS
+        OQS -. "rebuilds" .-> OQV
+
+        OQV --> TC
+        OQV --> RP
+        OQV --> GSP
+        TC -- "onLongPress" --> FOM
+    end
+
+    %% ───────────────────────────────────────────────
+    %% DOMAIN LAYER
+    %% ───────────────────────────────────────────────
+    subgraph Domain["Domain Layer  (pure Dart — no Flutter)"]
+        direction TB
+
+        subgraph Models["Models & Enums"]
+            OM["Order\n· id, shortId, orderNumber\n· type: OrderType\n· state: OrderState\n· source: OrderSource\n· courses / items\n· struckItems"]
+            CM["Course\n· name\n· state: CourseState\n· items"]
+            OIM["OrderItem\n· name, quantity, note\n· modifiers"]
+            MM["Modifier\n· type: ModifierType\n· text, quantity"]
+        end
+
+        subgraph UseCases["Use Cases"]
+            BUC["BumpOrderUseCase\n.execute(orderId)"]
+            RUC["RecallOrderUseCase\n.execute(orderId)"]
+        end
+
+        subgraph RepoInterface["Repository Interface"]
+            ORI["OrderRepository\n(abstract interface)"]
+            ORI_M1["watchActiveOrders()"]
+            ORI_M2["watchCompletedOrders()"]
+            ORI_M3["startOrder(id)"]
+            ORI_M4["bumpOrder(id)"]
+            ORI_M5["recallOrder(id)"]
+            ORI_M6["updateStruckItems(id, map)"]
+        end
+
+        OM --> CM
+        CM --> OIM
+        OIM --> MM
+
+        ORI --- ORI_M1
+        ORI --- ORI_M2
+        ORI --- ORI_M3
+        ORI --- ORI_M4
+        ORI --- ORI_M5
+        ORI --- ORI_M6
+
+        BUC --> ORI
+        RUC --> ORI
+    end
+
+    %% ───────────────────────────────────────────────
+    %% DATA LAYER
+    %% ───────────────────────────────────────────────
+    subgraph Data["Data Layer"]
+        direction TB
+
+        ORIMPL["OrderRepositoryImpl\nimplements OrderRepository"]
+        OS["OrderService\n· watchOrders(states)\n· updateOrderState(id, state)\n· updateStruckItems(id, map)"]
+        FS[("Firestore\nrestaurants/{id}/orders")]
+
+        ORIMPL --> OS
+        OS --> FS
+    end
+
+    %% ───────────────────────────────────────────────
+    %% CROSS-LAYER CONNECTIONS
+    %% ───────────────────────────────────────────────
+    OQVM -- "calls" --> BUC
+    OQVM -- "calls" --> RUC
+    OQVM -- "watches streams" --> ORI
+
+    ORIMPL -. "implements" .-> ORI
+
+    %% ───────────────────────────────────────────────
+    %% USER INTERACTION FLOW (bump example)
+    %% ───────────────────────────────────────────────
+    subgraph Flow["Data Flow: Bump Order"]
+        direction LR
+        F1["1. User taps FAB ✓"]
+        F2["2. View calls\nvm.bumpOrder(id)"]
+        F3["3. ViewModel calls\nBumpOrderUseCase"]
+        F4["4. UseCase calls\nOrderRepository"]
+        F5["5. RepoImpl calls\nOrderService"]
+        F6["6. Firestore updates\nstate → completed"]
+        F7["7. Stream emits\nnew order list"]
+        F8["8. ViewModel state\nupdates via watch"]
+        F9["9. View rebuilds\nticket disappears"]
+
+        F1 --> F2 --> F3 --> F4 --> F5 --> F6
+        F6 --> F7 --> F8 --> F9
+    end
+
+    %% ───────────────────────────────────────────────
+    %% STYLING
+    %% ───────────────────────────────────────────────
+    classDef uiStyle fill:#1a237e,stroke:#5c6bc0,color:#e8eaf6
+    classDef vmStyle fill:#4a148c,stroke:#ab47bc,color:#f3e5f5
+    classDef domainStyle fill:#1b5e20,stroke:#66bb6a,color:#e8f5e9
+    classDef dataStyle fill:#b71c1c,stroke:#ef5350,color:#ffebee
+    classDef flowStyle fill:#263238,stroke:#78909c,color:#eceff1
+    classDef dbStyle fill:#e65100,stroke:#ff9800,color:#fff3e0
+
+    class OQV,TC,RP,GSP,FOM uiStyle
+    class OQVM,OQS vmStyle
+    class OM,CM,OIM,MM,BUC,RUC,ORI,ORI_M1,ORI_M2,ORI_M3,ORI_M4,ORI_M5,ORI_M6 domainStyle
+    class ORIMPL,OS dataStyle
+    class FS dbStyle
+    class F1,F2,F3,F4,F5,F6,F7,F8,F9 flowStyle

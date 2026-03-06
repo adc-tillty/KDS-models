@@ -1,0 +1,24 @@
+---
+title: KDS State Machines
+---
+stateDiagram-v2
+
+    state "Order Lifecycle" as OL {
+        [*] --> New : POS creates order
+        New --> Started : KDS starts (sets startedAt)
+        Started --> Completed : KDS bumps (sets completedAt)
+        Completed --> Started : KDS recalls (sets recalledAt)
+        Completed --> [*] : TTL cleanup (default 7 days)
+    }
+
+    state "Course Lifecycle (POS-controlled)" as CL {
+        [*] --> Hold : POS creates course
+        Hold --> Fired : POS fires course
+        Fired --> Done : Course complete
+    }
+
+    state "Item Strike State (KDS-controlled)" as IS {
+        [*] --> Unstruck : Item appears on order
+        Unstruck --> Struck : KDS taps (struckItems[key] = true)
+        Struck --> Unstruck : KDS untaps (remove key)
+    }

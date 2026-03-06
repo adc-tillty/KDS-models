@@ -31,7 +31,16 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+| # | Principle | Status | Notes |
+|---|-----------|--------|-------|
+| I | Unidirectional Data Flow | [PASS/FAIL/N-A] | [View→ViewModel→Repo→Service, no shortcuts] |
+| II | Single Source of Truth | [PASS/FAIL/N-A] | [One authoritative owner per data item] |
+| III | Mandatory Layered Architecture | [PASS/FAIL/N-A] | [All 3 layers present: UI, Domain, Data] |
+| IV | Separation of Concerns | [PASS/FAIL/N-A] | [Each class has exactly one responsibility] |
+| V | Dependency Injection | [PASS/FAIL/N-A] | [All deps injected via Riverpod, no self-instantiation] |
+| VI | Test Discipline | [PASS/FAIL/N-A] | [Tests for ViewModels, UseCases, Repos, Services] |
+
+**Result**: [ALL PASS / VIOLATIONS FOUND — list in Complexity Tracking below]
 
 ## Project Structure
 
@@ -89,6 +98,29 @@ api/
 
 ios/ or android/
 └── [platform-specific structure: feature modules, UI flows, platform tests]
+
+# [REMOVE IF UNUSED] Option 4: Flutter/Riverpod MVVM (when Flutter detected)
+lib/
+├── features/
+│   └── {feature_name}/
+│       ├── ui/
+│       │   ├── {feature}_view.dart
+│       │   └── {feature}_view_model.dart
+│       ├── domain/
+│       │   ├── models/
+│       │   ├── use_cases/
+│       │   └── repositories/       (abstract interfaces)
+│       └── data/
+│           ├── repositories/       (implementations)
+│           └── services/
+├── core/
+│   ├── models/
+│   ├── services/
+│   └── providers/
+└── app.dart
+
+test/
+└── [mirrors lib/ structure]
 ```
 
 **Structure Decision**: [Document the selected structure and reference the real

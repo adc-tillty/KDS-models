@@ -23,6 +23,7 @@ description: "Task list template for feature implementation"
 - **Single project**: `src/`, `tests/` at repository root
 - **Web app**: `backend/src/`, `frontend/src/`
 - **Mobile**: `api/src/`, `ios/src/` or `android/src/`
+- **Flutter/Riverpod**: `lib/features/{feature}/ui/`, `lib/features/{feature}/domain/`, `lib/features/{feature}/data/`, `test/`
 - Paths shown below assume single project - adjust based on plan.md structure
 
 <!-- 
@@ -183,6 +184,7 @@ Examples of foundational tasks (adjust based on your project):
 - Services before endpoints
 - Core implementation before integration
 - Story complete before moving to next priority
+- **Flutter/Riverpod order**: Domain Models → Repository interface → Service → Repository impl → UseCase (if needed) → ViewModel → View
 
 ### Parallel Opportunities
 

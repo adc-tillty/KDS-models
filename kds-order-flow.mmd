@@ -1,0 +1,35 @@
+---
+title: KDS Order Flow
+---
+sequenceDiagram
+    participant POS as POS / Delivery Platform
+    participant FS as Firestore
+    participant KDS as KDS Display
+
+    Note over POS,KDS: Order Creation
+    POS->>FS: Create order document<br/>(all fields, state: "new", createdAt)
+    FS-->>KDS: Snapshot listener fires<br/>(new order appears on grid)
+
+    Note over POS,KDS: Item Striking (shared across displays)
+    KDS->>FS: Update struckItems<br/>(e.g., struckItems["c0-1"] = true)
+    FS-->>KDS: All displays update<br/>(item shows strike-through)
+
+    Note over POS,KDS: Course Firing (coursed orders only)
+    POS->>FS: Update course state<br/>(hold → fired)
+    FS-->>KDS: Course becomes active on display
+
+    Note over POS,KDS: Order State Transitions
+    KDS->>FS: Update state: "started"<br/>(set startedAt)
+    KDS->>FS: Update state: "completed"<br/>(set completedAt)
+    FS-->>KDS: Order removed from active view
+
+    Note over POS,KDS: Recall (optional)
+    KDS->>FS: Update state: "started"<br/>(set recalledAt)
+    FS-->>KDS: Order reappears on active view
+
+    Note over FS: TTL Cleanup
+    FS->>FS: Cloud Function (daily)<br/>Delete completed orders<br/>where completedAt < now - ttlDays
+
+    Note over POS,KDS: Write Permissions Summary
+    Note right of POS: POS writes: all order fields,<br/>course states, config, stock
+    Note right of KDS: KDS writes: state, timestamps,<br/>struckItems, stock qty/soldOut,<br/>own device settings
